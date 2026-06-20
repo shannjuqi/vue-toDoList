@@ -3,6 +3,11 @@
     <h1>待办事项</h1>
     <div id="search">
       <input type="text" placeholder="输入新任务" id="input-search" v-model="inputText" @keyup.enter="handleAdd" />
+      <div class="priority-setting"><select v-model="newPriority">
+          <option value="high">高</option>
+          <option value="medium">中</option>
+          <option value="low">低</option>
+        </select></div>
       <button id="addbtn" @click="handleAdd">添加</button>
     </div>
     <div id="filter-btn">
@@ -10,9 +15,16 @@
       <button id="incomplete" :class="{ active: currentFilter === 'active' }" @click="setFilter('active')">未完成</button>
       <button id="completed" :class="{ active: currentFilter === 'completed' }"
         @click="setFilter('completed')">已完成</button>
+      <select v-model="currentPriority" @change="onPriorityChange" class="priority-filter">
+        <option value="all">所有优先级</option>
+        <option value="high">高</option>
+        <option value="medium">中</option>
+        <option value="low">低</option>
+      </select>
     </div>
     <div id="task-list">
       <div v-for="item in filteredTodos" :key="item.id" class="form-search">
+        <span class="priority-dot" :class="item.priority || 'medium'"></span>
         <input type="checkbox" class="todo-checkbox" :checked="item.completed" @change="toggleTodo(item.id)" />
         <span class="todo-text" :class="{ completed: item.completed }" @dblclick="startEdit(item)">{{ item.text
         }}</span>
@@ -34,23 +46,29 @@ export default {
   name: 'HomeView',
   data() {
     return {
-      inputText: ''
+      inputText: '',
+      newPriority: 'medium',
+      currentPriority:'all'
     }
   },
   computed: {
-    ...mapState(['todos', 'currentFilter']),
+    ...mapState(['todos', 'currentFilter', 'currentPriority']),
     ...mapGetters(['filteredTodos', 'totalCount', 'activeCount'])
   },
   methods: {
-    ...mapActions(['deleteTodo', 'toggleTodo', 'clearCompleted', 'setFilter', 'updateTodo']),
+    ...mapActions(['deleteTodo', 'toggleTodo', 'clearCompleted', 'setFilter', 'updateTodo', 'setPriorityFilter']),
+    onPriorityChange() {
+      this.setPriorityFilter(this.currentPriority)
+    },
     handleAdd() {
       const text = this.inputText.trim()
       if (!text) {
         alert('输入文本内容')
         return
       }
-      this.$store.dispatch('addTodo', text)
+      this.$store.dispatch('addTodo', { text: this.inputText, priority: this.newPriority })
       this.inputText = ''
+      this.newPriority = 'medium'
     },
     startEdit(item) {
       const newText = prompt('编辑任务内容', item.text)
@@ -92,6 +110,13 @@ h1 {
 #input-search:focus {
   border-color: #667eea;
   outline: none;
+}
+
+select {
+  border: 2px solid #ddd;
+  color: #666;
+  height: 100%;
+  border-radius: 10px;
 }
 
 #addbtn {
@@ -137,6 +162,27 @@ h1 {
   color: #ffffff;
 }
 
+.priority-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.priority-dot.high {
+  background-color: #ff6b6b;
+}
+
+.priority-dot.medium {
+  background-color: #ffd93d;
+}
+
+.priority-dot.low {
+  background-color: #6bcb77;
+}
+
 #all-event,
 #incomplete,
 #completed {
@@ -154,6 +200,21 @@ h1 {
 #all-event:hover:not(.active) {
   background-color: #ddd;
   color: #666;
+}
+
+.priority-filter {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 2px solid #ddd;
+  background-color: #f0f0f0;
+  color: #666;
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+}
+
+.priority-filter:focus {
+  border-color: #667eea;
 }
 
 #task-list {
@@ -255,18 +316,34 @@ h1 {
     gap: 10px;
   }
 
+  .priority-setting {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  .priority-setting select {
+    width: 30%;
+    text-align: center;
+  }
+
   #addbtn {
     width: 100%;
     height: 40px;
   }
 
   #filter-btn {
+    flex-wrap: wrap;
     gap: 15px;
   }
 
   .filter-btn {
     width: 70px;
     font-size: 14px;
+  }
+
+  .priority-filter {
+    width: 100%;
   }
 
   #count-content {
